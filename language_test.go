@@ -22,86 +22,10 @@ func TestLanguageMappings(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &Feed{Id: "urn:feed", Language: tc.feed, Items: []*Item{{Id: "urn:item", Language: tc.item}}}
 			before, _ := json.Marshal(f)
-			output := atomXMLForTest(t, f)
-			var atom AtomFeed
-			if err := xml.Unmarshal([]byte(output), &atom); err != nil {
-				t.Fatal(err)
-			}
-			if atom.Language != tc.feed || atom.Entries[0].Language != tc.item {
-				t.Fatalf("Atom language lost: %s", output)
-			}
-			if tc.feed == "" && tc.item == "" && strings.Contains(output, "lang=") {
-				t.Fatalf("empty languages should be omitted: %s", output)
-			}
-			// Verify the reserved XML namespace, not merely an attribute named lang.
-			var namespaced struct {
-				Language string `xml:"http://www.w3.org/XML/1998/namespace lang,attr"`
-				Entries  []struct {
-					Language string `xml:"http://www.w3.org/XML/1998/namespace lang,attr"`
-				} `xml:"entry"`
-			}
-			if err := xml.Unmarshal([]byte(output), &namespaced); err != nil {
-				t.Fatal(err)
-			}
-			if namespaced.Language != tc.feed || namespaced.Entries[0].Language != tc.item {
-				t.Fatal("Atom language used wrong namespace")
-			}
-			if tc.feed != "" && !strings.Contains(output, `xml:lang=`) {
-				t.Fatalf("expected xml:lang: %s", output)
-			}
-			rss, err := f.ToRss()
-			if err != nil {
-				t.Fatal(err)
-			}
-			var buf bytes.Buffer
-			if err := f.WriteRss(&buf); err != nil {
-				t.Fatal(err)
-			}
-			if buf.String() != rss {
-				t.Fatal("RSS writer disagrees")
-			}
-			var decodedRSS RssFeedXml
-			if err := xml.Unmarshal([]byte(rss), &decodedRSS); err != nil {
-				t.Fatal(err)
-			}
-			if decodedRSS.Channel.Language != tc.feed {
-				t.Fatalf("RSS language lost: %s", rss)
-			}
-			var rssItems struct {
-				Channel struct {
-					Items []struct {
-						Language *string `xml:"language"`
-					} `xml:"item"`
-				} `xml:"channel"`
-			}
-			if err := xml.Unmarshal([]byte(rss), &rssItems); err != nil {
-				t.Fatal(err)
-			}
-			if rssItems.Channel.Items[0].Language != nil {
-				t.Fatalf("invented nonstandard RSS item language: %s", rss)
-			}
-			j, err := f.ToJSON()
-			if err != nil {
-				t.Fatal(err)
-			}
-			buf.Reset()
-			if err := f.WriteJSON(&buf); err != nil {
-				t.Fatal(err)
-			}
-			var decodedJSON, writer JSONFeed
-			if err := json.Unmarshal([]byte(j), &decodedJSON); err != nil {
-				t.Fatal(err)
-			}
-			if err := json.Unmarshal(buf.Bytes(), &writer); err != nil {
-				t.Fatal(err)
-			}
-			if decodedJSON.Language != tc.feed || decodedJSON.Items[0].Language != tc.item || !reflect.DeepEqual(decodedJSON, writer) {
-				t.Fatalf("JSON language lost: %s", j)
-			}
-			if tc.feed == "" && tc.item == "" && strings.Contains(j, `"language"`) {
-				t.Fatalf("empty JSON language must be omitted: %s", j)
-			}
-			if tc.item == "" && (atom.Entries[0].Language != "" || decodedJSON.Items[0].Language != "") {
+			atomEntryLanguage := checkAtomLanguage(t, f, tc.feed, tc.item)
+			checkRSSLanguage(t, f, tc.feed)
+			jsonItemLanguage := checkJSONLanguage(t, f, tc.feed, tc.item)
+			if tc.item == "" && (atomEntryLanguage != "" || jsonItemLanguage != "") {
 				t.Fatal("default copied into item instead of remaining inherited")
 			}
 			after, _ := json.Marshal(f)
@@ -110,6 +34,99 @@ func TestLanguageMappings(t *testing.T) {
 			}
 		})
 	}
+}
+
+func checkAtomLanguage(t *testing.T, f *Feed, wantFeed, wantItem string) string {
+	t.Helper()
+	output := atomXMLForTest(t, f)
+	var atom AtomFeed
+	if err := xml.Unmarshal([]byte(output), &atom); err != nil {
+		t.Fatal(err)
+	}
+	if atom.Language != wantFeed || atom.Entries[0].Language != wantItem {
+		t.Fatalf("Atom language lost: %s", output)
+	}
+	if wantFeed == "" && wantItem == "" && strings.Contains(output, "lang=") {
+		t.Fatalf("empty languages should be omitted: %s", output)
+	}
+	// Verify the reserved XML namespace, not merely an attribute named lang.
+	var namespaced struct {
+		Language string `xml:"http://www.w3.org/XML/1998/namespace lang,attr"`
+		Entries  []struct {
+			Language string `xml:"http://www.w3.org/XML/1998/namespace lang,attr"`
+		} `xml:"entry"`
+	}
+	if err := xml.Unmarshal([]byte(output), &namespaced); err != nil {
+		t.Fatal(err)
+	}
+	if namespaced.Language != wantFeed || namespaced.Entries[0].Language != wantItem {
+		t.Fatal("Atom language used wrong namespace")
+	}
+	if wantFeed != "" && !strings.Contains(output, `xml:lang=`) {
+		t.Fatalf("expected xml:lang: %s", output)
+	}
+	return atom.Entries[0].Language
+}
+
+func checkRSSLanguage(t *testing.T, f *Feed, wantFeed string) {
+	t.Helper()
+	rss, err := f.ToRss()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := f.WriteRss(&buf); err != nil {
+		t.Fatal(err)
+	}
+	if buf.String() != rss {
+		t.Fatal("RSS writer disagrees")
+	}
+	var decodedRSS RssFeedXml
+	if err := xml.Unmarshal([]byte(rss), &decodedRSS); err != nil {
+		t.Fatal(err)
+	}
+	if decodedRSS.Channel.Language != wantFeed {
+		t.Fatalf("RSS language lost: %s", rss)
+	}
+	var rssItems struct {
+		Channel struct {
+			Items []struct {
+				Language *string `xml:"language"`
+			} `xml:"item"`
+		} `xml:"channel"`
+	}
+	if err := xml.Unmarshal([]byte(rss), &rssItems); err != nil {
+		t.Fatal(err)
+	}
+	if rssItems.Channel.Items[0].Language != nil {
+		t.Fatalf("invented nonstandard RSS item language: %s", rss)
+	}
+}
+
+func checkJSONLanguage(t *testing.T, f *Feed, wantFeed, wantItem string) string {
+	t.Helper()
+	j, err := f.ToJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := f.WriteJSON(&buf); err != nil {
+		t.Fatal(err)
+	}
+	var decodedJSON, writer JSONFeed
+	if err := json.Unmarshal([]byte(j), &decodedJSON); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(buf.Bytes(), &writer); err != nil {
+		t.Fatal(err)
+	}
+	if decodedJSON.Language != wantFeed || decodedJSON.Items[0].Language != wantItem || !reflect.DeepEqual(decodedJSON, writer) {
+		t.Fatalf("JSON language lost: %s", j)
+	}
+	if wantFeed == "" && wantItem == "" && strings.Contains(j, `"language"`) {
+		t.Fatalf("empty JSON language must be omitted: %s", j)
+	}
+	return decodedJSON.Items[0].Language
 }
 
 func TestLowLevelLanguageRoundtrips(t *testing.T) {
