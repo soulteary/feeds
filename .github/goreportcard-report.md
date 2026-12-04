@@ -1,11 +1,11 @@
 # Go Report Card
 
-**Grade: A+** (96.3%)
+**Grade: A+** (97.5%)
 
 | Metric | Value |
 | ------ | ----- |
 | Files | 38 |
-| Issues | 12 |
+| Issues | 8 |
 
 ## Checks
 
@@ -13,7 +13,7 @@
 | ----- | ----- |
 | gofmt | 100% |
 | go_vet | 100% |
-| gocyclo | 68% |
+| gocyclo | 78% |
 | ineffassign | 100% |
 | license | 100% |
 | misspell | 100% |
@@ -22,6 +22,10 @@
 
 ### gocyclo
 
+- `itunes_test.go`
+  - Line 32: cyclomatic complexity 33 for function TestITunesPodcastRSSMapping
+- `atom_guid_regression_test.go`
+  - Line 11: cyclomatic complexity 27 for function TestConvertedAtomIdentifierRSSGUID
 - `links_test.go`
   - Line 13: cyclomatic complexity 26 for function TestFeedMultipleLinksByFormat
   - Line 128: cyclomatic complexity 21 for function TestAtomMultipleLinkRoundtrip
@@ -38,18 +42,6 @@
   - Line 10: cyclomatic complexity 18 for function TestRSSContentPrefixBinding
 - `extensions_test.go`
   - Line 22: cyclomatic complexity 18 for function TestExtensionsGenericMappings
-- `itunes_test.go`
-  - Line 32: cyclomatic complexity 33 for function TestITunesPodcastRSSMapping
-- `xml_base_test.go`
-  - Line 12: cyclomatic complexity 30 for function TestXMLBaseMappings
-- `image_mapping_test.go`
-  - Line 13: cyclomatic complexity 30 for function TestFeedImageMappings
-- `atom_guid_regression_test.go`
-  - Line 11: cyclomatic complexity 27 for function TestConvertedAtomIdentifierRSSGUID
-- `categories_test.go`
-  - Line 12: cyclomatic complexity 23 for function TestGenericCategoryMappings
-- `language_test.go`
-  - Line 12: cyclomatic complexity 34 for function TestLanguageMappings
 
 ---
 
