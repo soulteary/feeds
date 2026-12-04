@@ -1,11 +1,11 @@
 # Go Report Card
 
-**Grade: A+** (97.5%)
+**Grade: A+** (97.8%)
 
 | Metric | Value |
 | ------ | ----- |
 | Files | 38 |
-| Issues | 8 |
+| Issues | 7 |
 
 ## Checks
 
@@ -13,7 +13,7 @@
 | ----- | ----- |
 | gofmt | 100% |
 | go_vet | 100% |
-| gocyclo | 78% |
+| gocyclo | 81% |
 | ineffassign | 100% |
 | license | 100% |
 | misspell | 100% |
@@ -22,6 +22,13 @@
 
 ### gocyclo
 
+- `json_regression_test.go`
+  - Line 11: cyclomatic complexity 20 for function TestJSONFieldNamesCompatibility
+  - Line 159: cyclomatic complexity 17 for function TestJSONEmptyItemsAllAPIs
+- `rss_author_test.go`
+  - Line 12: cyclomatic complexity 18 for function TestRSSAuthorContacts
+- `review_namespace_test.go`
+  - Line 10: cyclomatic complexity 18 for function TestRSSContentPrefixBinding
 - `itunes_test.go`
   - Line 32: cyclomatic complexity 33 for function TestITunesPodcastRSSMapping
 - `atom_guid_regression_test.go`
@@ -32,16 +39,6 @@
 - `roundtrip_fixes_test.go`
   - Line 47: cyclomatic complexity 22 for function TestRSSContentAndSourceRoundtrip
   - Line 132: cyclomatic complexity 20 for function TestNilItemsAreSkippedWithoutMutation
-- `json_regression_test.go`
-  - Line 11: cyclomatic complexity 20 for function TestJSONFieldNamesCompatibility
-  - Line 158: cyclomatic complexity 17 for function TestJSONEmptyItemsAllAPIs
-  - Line 82: cyclomatic complexity 16 for function TestJSONAttachmentDurationMarshalForms
-- `rss_author_test.go`
-  - Line 12: cyclomatic complexity 18 for function TestRSSAuthorContacts
-- `review_namespace_test.go`
-  - Line 10: cyclomatic complexity 18 for function TestRSSContentPrefixBinding
-- `extensions_test.go`
-  - Line 22: cyclomatic complexity 18 for function TestExtensionsGenericMappings
 
 ---
 
