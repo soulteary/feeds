@@ -25,26 +25,7 @@ func TestExtensionsGenericMappings(t *testing.T) {
 	before, _ := json.Marshal(extension)
 	for _, format := range []string{"Atom", "RSS"} {
 		t.Run(format, func(t *testing.T) {
-			var output string
-			var err error
-			var b bytes.Buffer
-			if format == "Atom" {
-				output, err = f.ToAtom()
-				if err == nil {
-					err = f.WriteAtom(&b)
-				}
-			} else {
-				output, err = f.ToRss()
-				if err == nil {
-					err = f.WriteRss(&b)
-				}
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if output != b.String() {
-				t.Fatal("writer output disagrees")
-			}
+			output := renderExtensionFixture(t, f, format)
 			var feedExtensions, itemExtensions []Extension
 			var title, itemTitle string
 			if format == "Atom" {
@@ -82,6 +63,31 @@ func TestExtensionsGenericMappings(t *testing.T) {
 	if !bytes.Equal(before, after) {
 		t.Fatal("source extension mutated")
 	}
+}
+
+func renderExtensionFixture(t *testing.T, f *Feed, format string) string {
+	t.Helper()
+	var output string
+	var err error
+	var b bytes.Buffer
+	if format == "Atom" {
+		output, err = f.ToAtom()
+		if err == nil {
+			err = f.WriteAtom(&b)
+		}
+	} else {
+		output, err = f.ToRss()
+		if err == nil {
+			err = f.WriteRss(&b)
+		}
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if output != b.String() {
+		t.Fatal("writer output disagrees")
+	}
+	return output
 }
 
 func TestExtensionPrefixScopesAndMixedContent(t *testing.T) {
