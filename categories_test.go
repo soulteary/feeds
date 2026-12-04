@@ -24,72 +24,87 @@ func TestGenericCategoryMappings(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &Feed{Id: "urn:feed", Category: tc.primary, Categories: tc.categories, Items: []*Item{{Id: "urn:item", Category: tc.primary, Categories: append([]string(nil), tc.categories...)}}}
 			before, _ := json.Marshal(f)
-			output := atomXMLForTest(t, f)
-			var atom AtomFeed
-			if err := xml.Unmarshal([]byte(output), &atom); err != nil {
-				t.Fatal(err)
-			}
-			terms := func(categories []AtomCategory) []string {
-				var result []string
-				for _, category := range categories {
-					result = append(result, category.Term)
-				}
-				return result
-			}
-			if !reflect.DeepEqual(terms(atom.Categories), tc.want) || !reflect.DeepEqual(terms(atom.Entries[0].Categories), tc.want) {
-				t.Fatalf("Atom categories: %s", output)
-			}
-			if len(tc.want) > 0 && !strings.Contains(output, `<category term=`) {
-				t.Fatalf("Atom category missing term attribute: %s", output)
-			}
-			rss, err := f.ToRss()
-			if err != nil {
-				t.Fatal(err)
-			}
-			var buf bytes.Buffer
-			if err := f.WriteRss(&buf); err != nil {
-				t.Fatal(err)
-			}
-			if rss != buf.String() {
-				t.Fatal("RSS writer disagrees")
-			}
-			var r RssFeedXml
-			if err := xml.Unmarshal([]byte(rss), &r); err != nil {
-				t.Fatal(err)
-			}
-			if !reflect.DeepEqual(r.Channel.Categories, tc.want) || !reflect.DeepEqual(r.Channel.Items[0].Categories, tc.want) {
-				t.Fatalf("RSS categories: %s", rss)
-			}
-			j, err := f.ToJSON()
-			if err != nil {
-				t.Fatal(err)
-			}
-			buf.Reset()
-			if err := f.WriteJSON(&buf); err != nil {
-				t.Fatal(err)
-			}
-			var decoded, writer JSONFeed
-			if err := json.Unmarshal([]byte(j), &decoded); err != nil {
-				t.Fatal(err)
-			}
-			if err := json.Unmarshal(buf.Bytes(), &writer); err != nil {
-				t.Fatal(err)
-			}
-			if !reflect.DeepEqual(decoded.Items[0].Tags, tc.want) || !reflect.DeepEqual(decoded, writer) {
-				t.Fatalf("JSON tags: %s", j)
-			}
-			var root map[string]json.RawMessage
-			if err := json.Unmarshal([]byte(j), &root); err != nil {
-				t.Fatal(err)
-			}
-			if _, exists := root["tags"]; exists {
-				t.Fatal("JSON Feed has no feed-level tags")
-			}
+			checkAtomCategories(t, f, tc.want)
+			checkRSSCategories(t, f, tc.want)
+			checkJSONTags(t, f, tc.want)
 			after, _ := json.Marshal(f)
 			if !bytes.Equal(before, after) {
 				t.Fatal("source categories mutated")
 			}
 		})
+	}
+}
+
+func checkAtomCategories(t *testing.T, f *Feed, want []string) {
+	t.Helper()
+	output := atomXMLForTest(t, f)
+	var atom AtomFeed
+	if err := xml.Unmarshal([]byte(output), &atom); err != nil {
+		t.Fatal(err)
+	}
+	terms := func(categories []AtomCategory) []string {
+		var result []string
+		for _, category := range categories {
+			result = append(result, category.Term)
+		}
+		return result
+	}
+	if !reflect.DeepEqual(terms(atom.Categories), want) || !reflect.DeepEqual(terms(atom.Entries[0].Categories), want) {
+		t.Fatalf("Atom categories: %s", output)
+	}
+	if len(want) > 0 && !strings.Contains(output, `<category term=`) {
+		t.Fatalf("Atom category missing term attribute: %s", output)
+	}
+}
+
+func checkRSSCategories(t *testing.T, f *Feed, want []string) {
+	t.Helper()
+	rss, err := f.ToRss()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := f.WriteRss(&buf); err != nil {
+		t.Fatal(err)
+	}
+	if rss != buf.String() {
+		t.Fatal("RSS writer disagrees")
+	}
+	var r RssFeedXml
+	if err := xml.Unmarshal([]byte(rss), &r); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(r.Channel.Categories, want) || !reflect.DeepEqual(r.Channel.Items[0].Categories, want) {
+		t.Fatalf("RSS categories: %s", rss)
+	}
+}
+
+func checkJSONTags(t *testing.T, f *Feed, want []string) {
+	t.Helper()
+	j, err := f.ToJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := f.WriteJSON(&buf); err != nil {
+		t.Fatal(err)
+	}
+	var decoded, writer JSONFeed
+	if err := json.Unmarshal([]byte(j), &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(buf.Bytes(), &writer); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(decoded.Items[0].Tags, want) || !reflect.DeepEqual(decoded, writer) {
+		t.Fatalf("JSON tags: %s", j)
+	}
+	var root map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(j), &root); err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := root["tags"]; exists {
+		t.Fatal("JSON Feed has no feed-level tags")
 	}
 }
 

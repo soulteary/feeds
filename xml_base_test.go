@@ -32,53 +32,8 @@ func TestXMLBaseMappings(t *testing.T) {
 			}
 			f.XMLBase = tc.feed
 			item.XMLBase = tc.item
-			atom := atomXMLForTest(t, f)
-			var decodedAtom AtomFeed
-			if err := xml.Unmarshal([]byte(atom), &decodedAtom); err != nil {
-				t.Fatal(err)
-			}
-			if decodedAtom.XMLBase != tc.feed || decodedAtom.Entries[0].XMLBase != tc.item {
-				t.Fatalf("Atom bases lost: %s", atom)
-			}
-			var namespaced struct {
-				Base    string `xml:"http://www.w3.org/XML/1998/namespace base,attr"`
-				Entries []struct {
-					Links []struct {
-						Href string `xml:"href,attr"`
-					} `xml:"link"`
-					Base string `xml:"http://www.w3.org/XML/1998/namespace base,attr"`
-				} `xml:"entry"`
-			}
-			if err := xml.Unmarshal([]byte(atom), &namespaced); err != nil {
-				t.Fatal(err)
-			}
-			if namespaced.Base != tc.feed || namespaced.Entries[0].Base != tc.item {
-				t.Fatal("wrong XML base namespace")
-			}
-			if decodedAtom.Link.Href != "index.html" || namespaced.Entries[0].Links[0].Href != "post.html" || decodedAtom.Entries[0].Id != "urn:item" {
-				t.Fatal("Atom links or IDs were rewritten")
-			}
-			rss, err := f.ToRss()
-			if err != nil {
-				t.Fatal(err)
-			}
-			var b bytes.Buffer
-			if err := f.WriteRss(&b); err != nil {
-				t.Fatal(err)
-			}
-			if rss != b.String() {
-				t.Fatal("RSS writer disagrees")
-			}
-			var decodedRSS RssFeedXml
-			if err := xml.Unmarshal([]byte(rss), &decodedRSS); err != nil {
-				t.Fatal(err)
-			}
-			if decodedRSS.XMLBase != "" || decodedRSS.Channel.XMLBase != tc.feed || decodedRSS.Channel.Items[0].XMLBase != tc.item {
-				t.Fatalf("wrong RSS base levels: %s", rss)
-			}
-			if decodedRSS.Channel.Link != "index.html" || decodedRSS.Channel.Items[0].Link != "post.html" || decodedRSS.Channel.Items[0].Enclosure.Url != "audio.mp3" {
-				t.Fatal("RSS URLs were rewritten")
-			}
+			atom := checkAtomXMLBases(t, f, tc.feed, tc.item)
+			rss := checkRSSXMLBases(t, f, tc.feed, tc.item)
 			j, err := f.ToJSON()
 			if err != nil {
 				t.Fatal(err)
@@ -94,6 +49,63 @@ func TestXMLBaseMappings(t *testing.T) {
 			}
 		})
 	}
+}
+
+func checkAtomXMLBases(t *testing.T, f *Feed, wantFeed, wantItem string) string {
+	t.Helper()
+	atom := atomXMLForTest(t, f)
+	var decodedAtom AtomFeed
+	if err := xml.Unmarshal([]byte(atom), &decodedAtom); err != nil {
+		t.Fatal(err)
+	}
+	if decodedAtom.XMLBase != wantFeed || decodedAtom.Entries[0].XMLBase != wantItem {
+		t.Fatalf("Atom bases lost: %s", atom)
+	}
+	var namespaced struct {
+		Base    string `xml:"http://www.w3.org/XML/1998/namespace base,attr"`
+		Entries []struct {
+			Links []struct {
+				Href string `xml:"href,attr"`
+			} `xml:"link"`
+			Base string `xml:"http://www.w3.org/XML/1998/namespace base,attr"`
+		} `xml:"entry"`
+	}
+	if err := xml.Unmarshal([]byte(atom), &namespaced); err != nil {
+		t.Fatal(err)
+	}
+	if namespaced.Base != wantFeed || namespaced.Entries[0].Base != wantItem {
+		t.Fatal("wrong XML base namespace")
+	}
+	if decodedAtom.Link.Href != "index.html" || namespaced.Entries[0].Links[0].Href != "post.html" || decodedAtom.Entries[0].Id != "urn:item" {
+		t.Fatal("Atom links or IDs were rewritten")
+	}
+	return atom
+}
+
+func checkRSSXMLBases(t *testing.T, f *Feed, wantFeed, wantItem string) string {
+	t.Helper()
+	rss, err := f.ToRss()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	if err := f.WriteRss(&b); err != nil {
+		t.Fatal(err)
+	}
+	if rss != b.String() {
+		t.Fatal("RSS writer disagrees")
+	}
+	var decodedRSS RssFeedXml
+	if err := xml.Unmarshal([]byte(rss), &decodedRSS); err != nil {
+		t.Fatal(err)
+	}
+	if decodedRSS.XMLBase != "" || decodedRSS.Channel.XMLBase != wantFeed || decodedRSS.Channel.Items[0].XMLBase != wantItem {
+		t.Fatalf("wrong RSS base levels: %s", rss)
+	}
+	if decodedRSS.Channel.Link != "index.html" || decodedRSS.Channel.Items[0].Link != "post.html" || decodedRSS.Channel.Items[0].Enclosure.Url != "audio.mp3" {
+		t.Fatal("RSS URLs were rewritten")
+	}
+	return rss
 }
 
 func TestLowLevelXMLBaseRoundtrips(t *testing.T) {
