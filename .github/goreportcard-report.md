@@ -1,11 +1,11 @@
 # Go Report Card
 
-**Grade: A+** (95.4%)
+**Grade: A+** (95.7%)
 
 | Metric | Value |
 | ------ | ----- |
 | Files | 38 |
-| Issues | 15 |
+| Issues | 14 |
 
 ## Checks
 
@@ -13,7 +13,7 @@
 | ----- | ----- |
 | gofmt | 100% |
 | go_vet | 100% |
-| gocyclo | 60% |
+| gocyclo | 63% |
 | ineffassign | 100% |
 | license | 100% |
 | misspell | 100% |
@@ -22,10 +22,25 @@
 
 ### gocyclo
 
-- `xml_base_test.go`
-  - Line 12: cyclomatic complexity 30 for function TestXMLBaseMappings
-- `image_mapping_test.go`
-  - Line 13: cyclomatic complexity 30 for function TestFeedImageMappings
+- `categories_test.go`
+  - Line 12: cyclomatic complexity 23 for function TestGenericCategoryMappings
+- `rss_author_test.go`
+  - Line 12: cyclomatic complexity 18 for function TestRSSAuthorContacts
+- `extensions_test.go`
+  - Line 22: cyclomatic complexity 18 for function TestExtensionsGenericMappings
+- `convert_test.go`
+  - Line 58: cyclomatic complexity 43 for function TestRSSToFeed
+  - Line 11: cyclomatic complexity 38 for function TestAtomToFeed
+  - Line 164: cyclomatic complexity 17 for function TestConversionTextAndTimeSemantics
+- `language_test.go`
+  - Line 12: cyclomatic complexity 34 for function TestLanguageMappings
+- `itunes_test.go`
+  - Line 32: cyclomatic complexity 33 for function TestITunesPodcastRSSMapping
+- `atom_guid_regression_test.go`
+  - Line 11: cyclomatic complexity 27 for function TestConvertedAtomIdentifierRSSGUID
+- `roundtrip_fixes_test.go`
+  - Line 47: cyclomatic complexity 22 for function TestRSSContentAndSourceRoundtrip
+  - Line 132: cyclomatic complexity 20 for function TestNilItemsAreSkippedWithoutMutation
 - `json_regression_test.go`
   - Line 11: cyclomatic complexity 20 for function TestJSONFieldNamesCompatibility
   - Line 158: cyclomatic complexity 17 for function TestJSONEmptyItemsAllAPIs
@@ -35,32 +50,15 @@
   - Line 175: cyclomatic complexity 18 for function (*extensionTokenReader).Token
   - Line 239: cyclomatic complexity 17 for function encodeExtensionContent
   - Line 30: cyclomatic complexity 16 for function validExtensionName
-- `convert_test.go`
-  - Line 58: cyclomatic complexity 43 for function TestRSSToFeed
-  - Line 11: cyclomatic complexity 38 for function TestAtomToFeed
-  - Line 164: cyclomatic complexity 17 for function TestConversionTextAndTimeSemantics
-- `itunes_test.go`
-  - Line 32: cyclomatic complexity 33 for function TestITunesPodcastRSSMapping
-- `atom_guid_regression_test.go`
-  - Line 11: cyclomatic complexity 27 for function TestConvertedAtomIdentifierRSSGUID
 - `review_namespace_test.go`
   - Line 10: cyclomatic complexity 18 for function TestRSSContentPrefixBinding
-- `extensions_test.go`
-  - Line 22: cyclomatic complexity 18 for function TestExtensionsGenericMappings
-- `categories_test.go`
-  - Line 12: cyclomatic complexity 23 for function TestGenericCategoryMappings
-- `atom.go`
-  - Line 101: cyclomatic complexity 20 for function newAtomEntry
+- `xml_base_test.go`
+  - Line 12: cyclomatic complexity 30 for function TestXMLBaseMappings
+- `image_mapping_test.go`
+  - Line 13: cyclomatic complexity 30 for function TestFeedImageMappings
 - `links_test.go`
   - Line 13: cyclomatic complexity 26 for function TestFeedMultipleLinksByFormat
   - Line 128: cyclomatic complexity 21 for function TestAtomMultipleLinkRoundtrip
-- `roundtrip_fixes_test.go`
-  - Line 47: cyclomatic complexity 22 for function TestRSSContentAndSourceRoundtrip
-  - Line 132: cyclomatic complexity 20 for function TestNilItemsAreSkippedWithoutMutation
-- `rss_author_test.go`
-  - Line 12: cyclomatic complexity 18 for function TestRSSAuthorContacts
-- `language_test.go`
-  - Line 12: cyclomatic complexity 34 for function TestLanguageMappings
 
 ---
 
