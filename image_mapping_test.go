@@ -32,7 +32,7 @@ func TestFeedImageMappings(t *testing.T) {
 			f := &Feed{Id: "urn:feed", XMLBase: "https://example.com/", Image: tc.image, Items: []*Item{{Id: "urn:item", Enclosure: &Enclosure{Url: "https://example.com/item.jpg", Type: "image/jpeg", Length: "42"}}}}
 			checkAtomFeedImage(t, f, want)
 			checkJSONFeedImage(t, f, want)
-			checkRSSFeedImage(t, f, before)
+			checkRSSFeedImage(t, f, tc.image != nil, before)
 			if tc.image != nil && !reflect.DeepEqual(before, *tc.image) {
 				t.Fatal("source image mutated")
 			}
@@ -87,10 +87,10 @@ func checkJSONFeedImage(t *testing.T, f *Feed, want string) {
 	}
 }
 
-func checkRSSFeedImage(t *testing.T, f *Feed, before Image) {
+func checkRSSFeedImage(t *testing.T, f *Feed, hasImage bool, before Image) {
 	t.Helper()
 	rss := (&Rss{f}).RssFeed()
-	if f.Image == nil {
+	if !hasImage {
 		if rss.Image != nil {
 			t.Fatal("nil image became RSS image")
 		}

@@ -93,32 +93,7 @@ func TestJSONAttachmentDurationMarshalForms(t *testing.T) {
 				if err := json.Unmarshal(b, &decoded); err != nil {
 					t.Fatal(err)
 				}
-				var check func(any)
-				check = func(v any) {
-					switch v := v.(type) {
-					case map[string]any:
-						if _, ok := v["url"]; ok {
-							if duration == 0 {
-								if _, ok := v["duration_in_seconds"]; ok {
-									t.Fatalf("zero should remain omitted: %s", b)
-								}
-							} else if v["duration_in_seconds"] != duration.Seconds() {
-								t.Fatalf("wrong duration: %s", b)
-							}
-							if v["size_in_bytes"] != float64(42) {
-								t.Fatalf("wrong size: %s", b)
-							}
-						}
-						for _, child := range v {
-							check(child)
-						}
-					case []any:
-						for _, child := range v {
-							check(child)
-						}
-					}
-				}
-				check(decoded)
+				checkAttachmentDuration(t, decoded, duration, b)
 			})
 		}
 	}
@@ -126,6 +101,32 @@ func TestJSONAttachmentDurationMarshalForms(t *testing.T) {
 	b, err := json.Marshal(p)
 	if err != nil || string(b) != "null" {
 		t.Fatalf("nil attachment: %s %v", b, err)
+	}
+}
+
+func checkAttachmentDuration(t *testing.T, v any, duration time.Duration, b []byte) {
+	t.Helper()
+	switch v := v.(type) {
+	case map[string]any:
+		if _, ok := v["url"]; ok {
+			if duration == 0 {
+				if _, ok := v["duration_in_seconds"]; ok {
+					t.Fatalf("zero should remain omitted: %s", b)
+				}
+			} else if v["duration_in_seconds"] != duration.Seconds() {
+				t.Fatalf("wrong duration: %s", b)
+			}
+			if v["size_in_bytes"] != float64(42) {
+				t.Fatalf("wrong size: %s", b)
+			}
+		}
+		for _, child := range v {
+			checkAttachmentDuration(t, child, duration, b)
+		}
+	case []any:
+		for _, child := range v {
+			checkAttachmentDuration(t, child, duration, b)
+		}
 	}
 }
 
