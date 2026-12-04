@@ -33,27 +33,25 @@ func validExtensionName(name xml.Name) bool {
 	}
 	// Most extension names are ASCII. Validate those without allocating an
 	// XML decoder; retain the established decoder rules for all other names.
-	ascii := true
-	for i := 0; i < len(name.Local); i++ {
-		c := name.Local[i]
-		if c >= 128 {
-			ascii = false
-			break
-		}
+	if validASCIIExtensionName(name.Local) {
+		return true
+	}
+	_, err := xml.NewDecoder(strings.NewReader("<" + name.Local + "/>")).Token()
+	return err == nil
+}
+
+func validASCIIExtensionName(local string) bool {
+	for i := 0; i < len(local); i++ {
+		c := local[i]
 		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '_' {
 			continue
 		}
 		if i > 0 && (c >= '0' && c <= '9' || c == '.' || c == '-') {
 			continue
 		}
-		ascii = false
-		break
+		return false
 	}
-	if ascii {
-		return true
-	}
-	_, err := xml.NewDecoder(strings.NewReader("<" + name.Local + "/>")).Token()
-	return err == nil
+	return true
 }
 
 // MarshalXML emits expanded names and escapes text and attribute values.
@@ -70,27 +68,11 @@ func (x Extension) MarshalXML(e *xml.Encoder, _ xml.StartElement) error {
 		start.Attr = append(start.Attr, xml.Attr{Name: xml.Name{Local: "xmlns:" + x.Prefix}, Value: x.XMLName.Space})
 	}
 
-	seen := make(map[xml.Name]bool)
-	for _, attr := range x.Attrs {
-		if !validExtensionName(attr.Name) || attr.Name.Local == "xmlns" || attr.Name.Space == "xmlns" || attr.Name.Space == "http://www.w3.org/2000/xmlns/" {
-			return fmt.Errorf("feeds: extension attributes must use expanded names, not namespace declarations: %v", attr.Name)
-		}
-		if seen[attr.Name] {
-			return fmt.Errorf("feeds: duplicate extension attribute %v", attr.Name)
-		}
-		seen[attr.Name] = true
-		if x.Prefix != "" && attr.Name.Space != "" && attr.Name.Space != "http://www.w3.org/XML/1998/namespace" {
-			// Raw xmlns attributes do not register a prefix in encoding/xml's private
-			// attribute-prefix table. Assign disjoint scoped prefixes to avoid clashes.
-			prefix := "extattr" + strconv.Itoa(len(seen))
-			if prefix == x.Prefix {
-				prefix += "_"
-			}
-			start.Attr = append(start.Attr, xml.Attr{Name: xml.Name{Local: "xmlns:" + prefix}, Value: attr.Name.Space})
-			attr.Name = xml.Name{Local: prefix + ":" + attr.Name.Local}
-		}
-		start.Attr = append(start.Attr, attr)
+	attrs, err := appendExtensionAttributes(start.Attr, x.Attrs, x.Prefix)
+	if err != nil {
+		return err
 	}
+	start.Attr = attrs
 	// encoding/xml does not automatically reset an inherited default namespace
 	// for unqualified elements. An explicit reset keeps nested payload names exact.
 	if x.XMLName.Space == "" {
@@ -105,6 +87,31 @@ func (x Extension) MarshalXML(e *xml.Encoder, _ xml.StartElement) error {
 	return e.EncodeElement(struct {
 		Inner string `xml:",innerxml"`
 	}{Inner: inner.String()}, start)
+}
+
+func appendExtensionAttributes(out, attrs []xml.Attr, elementPrefix string) ([]xml.Attr, error) {
+	seen := make(map[xml.Name]bool)
+	for _, attr := range attrs {
+		if !validExtensionName(attr.Name) || attr.Name.Local == "xmlns" || attr.Name.Space == "xmlns" || attr.Name.Space == "http://www.w3.org/2000/xmlns/" {
+			return nil, fmt.Errorf("feeds: extension attributes must use expanded names, not namespace declarations: %v", attr.Name)
+		}
+		if seen[attr.Name] {
+			return nil, fmt.Errorf("feeds: duplicate extension attribute %v", attr.Name)
+		}
+		seen[attr.Name] = true
+		if elementPrefix != "" && attr.Name.Space != "" && attr.Name.Space != "http://www.w3.org/XML/1998/namespace" {
+			// Raw xmlns attributes do not register a prefix in encoding/xml's private
+			// attribute-prefix table. Assign disjoint scoped prefixes to avoid clashes.
+			prefix := "extattr" + strconv.Itoa(len(seen))
+			if prefix == elementPrefix {
+				prefix += "_"
+			}
+			out = append(out, xml.Attr{Name: xml.Name{Local: "xmlns:" + prefix}, Value: attr.Name.Space})
+			attr.Name = xml.Name{Local: prefix + ":" + attr.Name.Local}
+		}
+		out = append(out, attr)
+	}
+	return out, nil
 }
 
 // UnmarshalXML preserves resolved names, attributes, whitespace, and content order.
@@ -189,11 +196,7 @@ func (r *extensionTokenReader) Token() (xml.Token, error) {
 		}
 		switch t := token.(type) {
 		case xml.StartElement:
-			foreign := t.Name.Space != "" && t.Name.Space != r.native
-			if r.rss && ((t.Name.Space == ns && t.Name.Local == "link") || (r.content && t.Name.Space == rssContentNamespace && t.Name.Local == "encoded")) {
-				foreign = false
-			}
-			if r.depth == 1 && foreign {
+			if r.depth == 1 && r.isForeign(t.Name) {
 				var extension Extension
 				if err := r.decoder.DecodeElement(&extension, &t); err != nil {
 					return nil, err
@@ -210,6 +213,13 @@ func (r *extensionTokenReader) Token() (xml.Token, error) {
 		}
 		return token, nil
 	}
+}
+
+func (r *extensionTokenReader) isForeign(name xml.Name) bool {
+	if r.rss && ((name.Space == ns && name.Local == "link") || (r.content && name.Space == rssContentNamespace && name.Local == "encoded")) {
+		return false
+	}
+	return name.Space != "" && name.Space != r.native
 }
 
 // Decode foreign children before the legacy decoder can confuse a foreign
@@ -250,34 +260,36 @@ func encodeExtensionContent(w io.Writer, content []ExtensionContent) error {
 	}
 	compact := xml.NewEncoder(w)
 	for _, part := range content {
-		n := 0
-		if part.Text != "" {
-			n++
-		}
-		if part.Element != nil {
-			n++
-		}
-		if part.Comment != "" {
-			n++
-		}
-		if n > 1 {
-			return fmt.Errorf("feeds: extension content must contain only one of text, element, or comment")
-		}
-		var err error
-		switch {
-		case part.Element != nil:
-			err = compact.Encode(*part.Element)
-		case part.Comment != "":
-			if strings.Contains(part.Comment, "--") || strings.HasSuffix(part.Comment, "-") {
-				return fmt.Errorf("feeds: invalid XML extension comment")
-			}
-			err = compact.EncodeToken(xml.Comment(part.Comment))
-		default:
-			err = compact.EncodeToken(xml.CharData(part.Text))
-		}
-		if err != nil {
+		if err := encodeExtensionPart(compact, part); err != nil {
 			return err
 		}
 	}
 	return compact.Flush()
+}
+
+func encodeExtensionPart(e *xml.Encoder, part ExtensionContent) error {
+	n := 0
+	if part.Text != "" {
+		n++
+	}
+	if part.Element != nil {
+		n++
+	}
+	if part.Comment != "" {
+		n++
+	}
+	if n > 1 {
+		return fmt.Errorf("feeds: extension content must contain only one of text, element, or comment")
+	}
+	switch {
+	case part.Element != nil:
+		return e.Encode(*part.Element)
+	case part.Comment != "":
+		if strings.Contains(part.Comment, "--") || strings.HasSuffix(part.Comment, "-") {
+			return fmt.Errorf("feeds: invalid XML extension comment")
+		}
+		return e.EncodeToken(xml.Comment(part.Comment))
+	default:
+		return e.EncodeToken(xml.CharData(part.Text))
+	}
 }
