@@ -99,7 +99,6 @@ type Atom struct {
 }
 
 func newAtomEntry(i *Item) *AtomEntry {
-	id := i.Id
 	link := i.Link
 	if link == nil {
 		link = homeLink(nil, i.Links)
@@ -107,19 +106,7 @@ func newAtomEntry(i *Item) *AtomEntry {
 	if link == nil {
 		link = &Link{}
 	}
-	if len(id) == 0 {
-		// if there's no id set, try to create one, either from data or just a uuid
-		if len(link.Href) > 0 && (!i.Created.IsZero() || !i.Updated.IsZero()) {
-			dateStr := anyTimeFormat("2006-01-02", i.Updated, i.Created)
-			host, path := link.Href, "/invalid.html"
-			if url, err := url.Parse(link.Href); err == nil {
-				host, path = url.Host, url.Path
-			}
-			id = fmt.Sprintf("tag:%s,%s:%s", host, dateStr, path)
-		} else {
-			id = "urn:uuid:" + NewUUID().String()
-		}
-	}
+	id := atomEntryID(i, link.Href)
 	var name, email string
 	if i.Author != nil {
 		name, email = i.Author.Name, i.Author.Email
@@ -167,6 +154,21 @@ func newAtomEntry(i *Item) *AtomEntry {
 		x.Author = &AtomAuthor{AtomPerson: AtomPerson{Name: name, Email: email}}
 	}
 	return x
+}
+
+func atomEntryID(item *Item, href string) string {
+	if item.Id != "" {
+		return item.Id
+	}
+	if href == "" || (item.Created.IsZero() && item.Updated.IsZero()) {
+		return "urn:uuid:" + NewUUID().String()
+	}
+	date := anyTimeFormat("2006-01-02", item.Updated, item.Created)
+	host, path := href, "/invalid.html"
+	if parsed, err := url.Parse(href); err == nil {
+		host, path = parsed.Host, parsed.Path
+	}
+	return fmt.Sprintf("tag:%s,%s:%s", host, date, path)
 }
 
 // create a new AtomFeed with a generic Feed struct's data
