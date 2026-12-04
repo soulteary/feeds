@@ -17,13 +17,33 @@ func TestAtomToFeed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if feed.Title != "show" || feed.Id != "urn:show" || feed.Description != "about" || feed.Subtitle != "about" || feed.Copyright != "copyright" || feed.Image.Url != "logo.png" || feed.Author.Email != "alice@example.com" || feed.Link.Href != "index.html" || feed.XMLBase != a.XMLBase || feed.Language != "zh-CN" || len(feed.Links) != 2 || !reflect.DeepEqual(feed.Categories, []string{"one", "two"}) {
-		t.Fatalf("feed mapping: %+v", feed)
-	}
-	item := feed.Items[0]
-	if len(feed.Items) != 1 || item.Title != "episode" || item.Id != "urn:episode" || item.Content != "<p>body</p>" || item.Description != "<p>summary</p>" || item.Enclosure.Url != "audio.mp3" || item.Link.Href != "episode.html" || item.Author.Name != "Bob" || item.XMLBase != "episodes/" || item.Language != "en" || len(item.Categories) != 2 {
-		t.Fatalf("item mapping: %+v", item)
-	}
+	checkConversionFields(t, []conversionField{
+		{"feed.Title", feed.Title, "show"},
+		{"feed.Id", feed.Id, "urn:show"},
+		{"feed.Description", feed.Description, "about"},
+		{"feed.Subtitle", feed.Subtitle, "about"},
+		{"feed.Copyright", feed.Copyright, "copyright"},
+		{"feed.Image.Url", feed.Image.Url, "logo.png"},
+		{"feed.Author.Email", feed.Author.Email, "alice@example.com"},
+		{"feed.Link.Href", feed.Link.Href, "index.html"},
+		{"feed.XMLBase", feed.XMLBase, a.XMLBase},
+		{"feed.Language", feed.Language, "zh-CN"},
+		{"len(feed.Links)", len(feed.Links), 2},
+		{"feed.Categories", feed.Categories, []string{"one", "two"}},
+	})
+	item := requireSingleConvertedItem(t, feed)
+	checkConversionFields(t, []conversionField{
+		{"item.Title", item.Title, "episode"},
+		{"item.Id", item.Id, "urn:episode"},
+		{"item.Content", item.Content, "<p>body</p>"},
+		{"item.Description", item.Description, "<p>summary</p>"},
+		{"item.Enclosure.Url", item.Enclosure.Url, "audio.mp3"},
+		{"item.Link.Href", item.Link.Href, "episode.html"},
+		{"item.Author.Name", item.Author.Name, "Bob"},
+		{"item.XMLBase", item.XMLBase, "episodes/"},
+		{"item.Language", item.Language, "en"},
+		{"len(item.Categories)", len(item.Categories), 2},
+	})
 	want, _ := time.Parse(time.RFC3339Nano, date)
 	if !feed.Updated.Equal(want) || !item.Created.Equal(want) || !item.Updated.Equal(want) {
 		t.Fatal("dates changed")
@@ -62,13 +82,41 @@ func TestRSSToFeed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.XMLBase != "https://example.com/show/" || f.Title != "show" || f.Link.Href != "index.html" || f.Description != "about" || f.Author.Name != "Alice" || f.Author.Email != "alice@example.com" || f.Language != "en" || f.Copyright != "copyright" || f.Image.Width != 100 || f.Image.Height != 80 || f.Image.Title != "image" || len(f.Categories) != 2 || len(f.Links) != 1 || len(f.Extensions) != 1 || f.Created.IsZero() || f.Updated.IsZero() {
-		t.Fatalf("feed mapping: %+v", f)
-	}
-	i := f.Items[0]
-	if len(f.Items) != 1 || i.Source.Href != "source.rss" || i.Title != "episode" || i.Link.Href != "episode.html" || i.Description != "summary" || i.Content != "body" || i.XMLBase != "episodes/" || i.Author.Name != "Bob" || i.Id != "id" || i.IsPermaLink != "false" || i.Enclosure.Length != "42" || len(i.Categories) != 2 || len(i.Extensions) != 1 || i.Created.IsZero() || !i.Updated.IsZero() {
-		t.Fatalf("item mapping: %+v", i)
-	}
+	checkConversionFields(t, []conversionField{
+		{"f.XMLBase", f.XMLBase, "https://example.com/show/"},
+		{"f.Title", f.Title, "show"},
+		{"f.Link.Href", f.Link.Href, "index.html"},
+		{"f.Description", f.Description, "about"},
+		{"f.Author.Name", f.Author.Name, "Alice"},
+		{"f.Author.Email", f.Author.Email, "alice@example.com"},
+		{"f.Language", f.Language, "en"},
+		{"f.Copyright", f.Copyright, "copyright"},
+		{"f.Image.Width", f.Image.Width, 100},
+		{"f.Image.Height", f.Image.Height, 80},
+		{"f.Image.Title", f.Image.Title, "image"},
+		{"len(f.Categories)", len(f.Categories), 2},
+		{"len(f.Links)", len(f.Links), 1},
+		{"len(f.Extensions)", len(f.Extensions), 1},
+		{"f.Created.IsZero()", f.Created.IsZero(), false},
+		{"f.Updated.IsZero()", f.Updated.IsZero(), false},
+	})
+	i := requireSingleConvertedItem(t, f)
+	checkConversionFields(t, []conversionField{
+		{"i.Source.Href", i.Source.Href, "source.rss"},
+		{"i.Title", i.Title, "episode"},
+		{"i.Link.Href", i.Link.Href, "episode.html"},
+		{"i.Description", i.Description, "summary"},
+		{"i.Content", i.Content, "body"},
+		{"i.XMLBase", i.XMLBase, "episodes/"},
+		{"i.Author.Name", i.Author.Name, "Bob"},
+		{"i.Id", i.Id, "id"},
+		{"i.IsPermaLink", i.IsPermaLink, "false"},
+		{"i.Enclosure.Length", i.Enclosure.Length, "42"},
+		{"len(i.Categories)", len(i.Categories), 2},
+		{"len(i.Extensions)", len(i.Extensions), 1},
+		{"i.Created.IsZero()", i.Created.IsZero(), false},
+		{"i.Updated.IsZero()", i.Updated.IsZero(), true},
+	})
 	after, _ := xml.Marshal(r)
 	if string(before) != string(after) {
 		t.Fatal("source mutated")
@@ -98,6 +146,29 @@ func TestRSSToFeed(t *testing.T) {
 	if _, err := (&RssItem{PubDate: "02 Jan 24 03:04 GMT"}).ToItem(); err != nil {
 		t.Fatal(err)
 	}
+}
+
+type conversionField struct {
+	name string
+	got  any
+	want any
+}
+
+func checkConversionFields(t *testing.T, fields []conversionField) {
+	t.Helper()
+	for _, field := range fields {
+		if !reflect.DeepEqual(field.got, field.want) {
+			t.Errorf("%s = %v, want %v", field.name, field.got, field.want)
+		}
+	}
+}
+
+func requireSingleConvertedItem(t *testing.T, feed *Feed) *Item {
+	t.Helper()
+	if len(feed.Items) != 1 {
+		t.Fatalf("expected one converted item, got %d", len(feed.Items))
+	}
+	return feed.Items[0]
 }
 
 func TestConversionErrors(t *testing.T) {
@@ -161,7 +232,7 @@ func TestConversionDecodedFixtures(t *testing.T) {
 	}
 }
 
-func TestConversionTextAndTimeSemantics(t *testing.T) {
+func TestAtomConversionTextAndHTML(t *testing.T) {
 	for _, kind := range []string{"", "text", "text/plain", "html", "text/html"} {
 		entry := &AtomEntry{Content: &AtomContent{Type: kind, Content: "<a>&"}, Summary: &AtomSummary{Type: kind, Content: "<a>&"}}
 		item, err := entry.ToItem()
@@ -181,6 +252,9 @@ func TestConversionTextAndTimeSemantics(t *testing.T) {
 			t.Fatal("unsupported content accepted")
 		}
 	}
+}
+
+func TestAtomConversionAuthorAndLanguageInheritance(t *testing.T) {
 	f, err := (&AtomFeed{Author: &AtomAuthor{AtomPerson: AtomPerson{Name: "Alice"}}, Entries: []*AtomEntry{{}}}).ToFeed()
 	if err != nil {
 		t.Fatal(err)
@@ -195,6 +269,9 @@ func TestConversionTextAndTimeSemantics(t *testing.T) {
 	if _, err := (&AtomFeed{Language: "en", Entries: []*AtomEntry{{LanguageSet: true}}}).ToFeed(); err == nil {
 		t.Fatal("unrepresentable reset accepted")
 	}
+}
+
+func TestRSSConversionTimeZoneAbbreviations(t *testing.T) {
 	for zone, offset := range map[string]int{"UT": 0, "UTC": 0, "GMT": 0, "EST": -5, "EDT": -4, "CST": -6, "CDT": -5, "MST": -7, "MDT": -6, "PST": -8, "PDT": -7} {
 		item, err := (&RssItem{PubDate: "Tue, 02 Jan 2024 03:04:05 " + zone}).ToItem()
 		if err != nil {
