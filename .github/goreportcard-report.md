@@ -11,8 +11,8 @@
 
 | Check | Score |
 | ----- | ----- |
-| gofmt | 100% |
 | go_vet | 100% |
+| gofmt | 100% |
 | gocyclo | 81% |
 | ineffassign | 100% |
 | license | 100% |
@@ -22,11 +22,6 @@
 
 ### gocyclo
 
-- `json_regression_test.go`
-  - Line 11: cyclomatic complexity 20 for function TestJSONFieldNamesCompatibility
-  - Line 159: cyclomatic complexity 17 for function TestJSONEmptyItemsAllAPIs
-- `rss_author_test.go`
-  - Line 12: cyclomatic complexity 18 for function TestRSSAuthorContacts
 - `review_namespace_test.go`
   - Line 10: cyclomatic complexity 18 for function TestRSSContentPrefixBinding
 - `itunes_test.go`
@@ -39,6 +34,11 @@
 - `roundtrip_fixes_test.go`
   - Line 47: cyclomatic complexity 22 for function TestRSSContentAndSourceRoundtrip
   - Line 132: cyclomatic complexity 20 for function TestNilItemsAreSkippedWithoutMutation
+- `json_regression_test.go`
+  - Line 11: cyclomatic complexity 20 for function TestJSONFieldNamesCompatibility
+  - Line 159: cyclomatic complexity 17 for function TestJSONEmptyItemsAllAPIs
+- `rss_author_test.go`
+  - Line 12: cyclomatic complexity 18 for function TestRSSAuthorContacts
 
 ---
 
