@@ -21,6 +21,9 @@ jobs:
           cache: false
       - name: GoSec
         uses: securego/gosec@3e309094c05c469c5b2b2c6c07a8514f24a639f0 # v2.31.0
+        # The container may ship an older Go patch than the module requires.
+        env:
+          GOTOOLCHAIN: auto
         with:
           args: ./...
       - name: Govulncheck
