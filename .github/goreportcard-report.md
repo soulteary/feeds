@@ -22,8 +22,6 @@
 
 ### gocyclo
 
-- `review_namespace_test.go`
-  - Line 10: cyclomatic complexity 18 for function TestRSSContentPrefixBinding
 - `itunes_test.go`
   - Line 32: cyclomatic complexity 33 for function TestITunesPodcastRSSMapping
 - `atom_guid_regression_test.go`
@@ -39,6 +37,8 @@
   - Line 159: cyclomatic complexity 17 for function TestJSONEmptyItemsAllAPIs
 - `rss_author_test.go`
   - Line 12: cyclomatic complexity 18 for function TestRSSAuthorContacts
+- `review_namespace_test.go`
+  - Line 10: cyclomatic complexity 18 for function TestRSSContentPrefixBinding
 
 ---
 
