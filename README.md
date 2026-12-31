@@ -2,7 +2,7 @@
 
 Independently maintained fork of [gorilla/feeds](https://github.com/gorilla/feeds).
 Starting with v1.3.0, this fork publishes the Go module `github.com/soulteary/feeds`.
-Go 1.20 remains the minimum supported version.
+This release requires Go 1.27.5 or later.
 
 ```sh
 go get github.com/soulteary/feeds@v1.3.1
@@ -32,9 +32,8 @@ runs publish stable reports only if main still matches the tested revision.
 Initial checked-in reports were generated locally; subsequent main runs refresh
 them in CI. A 100% statement result does not prove all branches or inputs correct.
 
-The reporting/security toolchain is pinned in `.github/go-version`; it is separate
-from the module's Go 1.20 minimum. Compatibility tests cover Go 1.20 on Linux and
-the reporting version on Linux, macOS and Windows. Security checks use GoSec and
+The reporting toolchain in `.github/go-version` matches the Go 1.27.5 module minimum.
+Compatibility tests run on Linux, macOS and Windows. Security checks use GoSec and
 govulncheck. A manual benchmark workflow records timings and allocations without
 using noisy shared-runner latency as a pass/fail threshold.
 
